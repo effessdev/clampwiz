@@ -21,7 +21,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow) {
 
   RegisterClassExW(&wc);
 
-  HWND hwnd = CreateWindowExW(0, L"ClampWizWnd", L"ClampWiz",
+  HWND hwnd = CreateWindowExW(0, L"ClampWizWnd", L"ClampWiz Config",
                               WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
                               300, 160, nullptr, nullptr, hInstance, nullptr);
   if (!hwnd)
