@@ -14,19 +14,41 @@ void CALLBACK WinEventProc(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
   if (idObject != OBJID_WINDOW || idChild != CHILDID_SELF)
     return;
 
-  if (event == EVENT_SYSTEM_MOVESIZESTART) {
-    // Actual window height will be larger than the visible window height
-    // because the invisible frame for resizing (6px extra height on my
-    // laptop). So, we need to get only the visible height.
-
-    RECT visibleRect{};
-    HRESULT hr = DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS,
-                                       &visibleRect, sizeof(visibleRect));
-    if (SUCCEEDED(hr)) {
-      int visibleHeight = visibleRect.bottom - visibleRect.top;
-      std::cout << "Visible height: " << visibleHeight << std::endl;
-    }
+  if (event != EVENT_SYSTEM_MOVESIZESTART) {
+    return;
   }
+
+  // Actual window height will be larger than the visible window height
+  // because the invisible frame for resizing (6px extra height on my
+  // laptop). So, we need to get only the visible height.
+
+  RECT visibleRect{};
+  HRESULT hr = DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS,
+                                     &visibleRect, sizeof(visibleRect));
+  if (!SUCCEEDED(hr)) {
+    std::cerr << "Failed to get visible window height" << std::endl;
+    return;
+  }
+  int visibleHeight = visibleRect.bottom - visibleRect.top;
+
+  // Do not set height if the window wasn't snapped
+  if (visibleHeight < g_workAreaHeight - 1 ||
+      visibleHeight > g_workAreaHeight + 1) {
+    return;
+  }
+
+  RECT outerRect{};
+  GetWindowRect(hwnd, &outerRect);
+  int outerHeight = outerRect.bottom - outerRect.top;
+  int outerWidth = outerRect.right - outerRect.left;
+  int overhead = outerHeight - visibleHeight;      // ~6-8px
+  int targetVisible = (g_workAreaHeight * 8) / 10; // integer math (no float)
+  int targetOuter = targetVisible + overhead;
+
+  std::cout << "Setting window height to " << targetOuter << "px" << std::endl;
+
+  SetWindowPos(hwnd, nullptr, 0, 0, outerWidth, targetOuter,
+               SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
 int main() {
