@@ -1,12 +1,14 @@
 #include <dwmapi.h>
 #include <iostream>
 #include <windows.h>
+#include <winuser.h>
 
 // Work area height of the primary monitor (screen minus taskbar/appbars),
 // captured once at startup. Stored in physical pixels because
 // SetProcessDPIAware() is called before it's read, which keeps it in the
 // same coordinate space as DwmGetWindowAttribute's DWMWA_EXTENDED_FRAME_BOUNDS.
 static int g_workAreaHeight = 0;
+static int g_lastVisibleHeight = 0;
 
 void CALLBACK WinEventProc(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
                            LONG idObject, LONG idChild, DWORD threadId,
@@ -14,41 +16,57 @@ void CALLBACK WinEventProc(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
   if (idObject != OBJID_WINDOW || idChild != CHILDID_SELF)
     return;
 
-  if (event != EVENT_SYSTEM_MOVESIZESTART) {
+  if (event == EVENT_SYSTEM_MOVESIZESTART) {
+
+    // Actual window height will be larger than the visible window height
+    // because the invisible frame for resizing (6px extra height on my
+    // laptop). So, we need to get only the visible height.
+
+    RECT visibleRect{};
+    HRESULT hr = DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS,
+                                       &visibleRect, sizeof(visibleRect));
+    if (!SUCCEEDED(hr)) {
+      std::cerr << "Failed to get visible window height" << std::endl;
+      return;
+    }
+    g_lastVisibleHeight = visibleRect.bottom - visibleRect.top;
+
+    std::cout << "g_lastVisibleHeight was set" << std::endl;
     return;
   }
 
-  // Actual window height will be larger than the visible window height
-  // because the invisible frame for resizing (6px extra height on my
-  // laptop). So, we need to get only the visible height.
+  if (event == EVENT_SYSTEM_MOVESIZEEND) {
 
-  RECT visibleRect{};
-  HRESULT hr = DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS,
-                                     &visibleRect, sizeof(visibleRect));
-  if (!SUCCEEDED(hr)) {
-    std::cerr << "Failed to get visible window height" << std::endl;
-    return;
+    // Do not set height if the window wasn't snapped
+    if (g_lastVisibleHeight < g_workAreaHeight - 1 ||
+        g_lastVisibleHeight > g_workAreaHeight + 1) {
+      std::cout << "Window wasn't snapped" << std::endl;
+      return;
+    }
+
+    RECT visibleRect{};
+    HRESULT hr = DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS,
+                                       &visibleRect, sizeof(visibleRect));
+    if (!SUCCEEDED(hr)) {
+      std::cerr << "Failed to get visible window height" << std::endl;
+      return;
+    }
+    int visibleHeight = visibleRect.bottom - visibleRect.top;
+
+    RECT outerRect{};
+    GetWindowRect(hwnd, &outerRect);
+    int outerHeight = outerRect.bottom - outerRect.top;
+    int outerWidth = outerRect.right - outerRect.left;
+    int overhead = outerHeight - visibleHeight;      // ~6-8px
+    int targetVisible = (g_workAreaHeight * 9) / 10; // integer math (no float)
+    int targetOuter = targetVisible + overhead;
+
+    std::cout << "Setting window height to " << targetOuter << "px"
+              << std::endl;
+
+    SetWindowPos(hwnd, nullptr, 0, 0, outerWidth, targetOuter,
+                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
   }
-  int visibleHeight = visibleRect.bottom - visibleRect.top;
-
-  // Do not set height if the window wasn't snapped
-  if (visibleHeight < g_workAreaHeight - 1 ||
-      visibleHeight > g_workAreaHeight + 1) {
-    return;
-  }
-
-  RECT outerRect{};
-  GetWindowRect(hwnd, &outerRect);
-  int outerHeight = outerRect.bottom - outerRect.top;
-  int outerWidth = outerRect.right - outerRect.left;
-  int overhead = outerHeight - visibleHeight;      // ~6-8px
-  int targetVisible = (g_workAreaHeight * 8) / 10; // integer math (no float)
-  int targetOuter = targetVisible + overhead;
-
-  std::cout << "Setting window height to " << targetOuter << "px" << std::endl;
-
-  SetWindowPos(hwnd, nullptr, 0, 0, outerWidth, targetOuter,
-               SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
 int main() {
@@ -67,6 +85,14 @@ int main() {
                       nullptr, WinEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);
 
   if (!hHook) {
+    std::cerr << "Failed to set WinEventHook" << std::endl;
+  }
+
+  HWINEVENTHOOK hhHook =
+      SetWinEventHook(EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZEEND,
+                      nullptr, WinEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);
+
+  if (!hhHook) {
     std::cerr << "Failed to set WinEventHook" << std::endl;
   }
 
