@@ -8,7 +8,6 @@
 // SetProcessDPIAware() is called before it's read, which keeps it in the
 // same coordinate space as DwmGetWindowAttribute's DWMWA_EXTENDED_FRAME_BOUNDS.
 static int g_workAreaHeight = 0;
-static int g_lastVisibleHeight = 0;
 
 using IsWindowArrangedFn = BOOL(WINAPI *)(HWND);
 
