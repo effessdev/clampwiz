@@ -8,7 +8,11 @@ void CALLBACK WinEventProc(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
     return;
 
   if (event == EVENT_SYSTEM_MOVESIZESTART) {
-    std::cout << "A window is being dragged :)" << std::endl;
+    RECT r;
+    if (GetWindowRect(hwnd, &r)) {
+      int h = r.bottom - r.top;
+      std::cout << "Dragging window with height " << h << std::endl;
+    }
   }
 }
 
@@ -20,6 +24,8 @@ int main() {
   if (!hHook) {
     std::cerr << "Failed to set WinEventHook" << std::endl;
   }
+
+  std::cout << "Waiting for events..." << std::endl;
 
   MSG msg;
   while (GetMessage(&msg, nullptr, 0, 0) > 0) {
