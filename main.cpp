@@ -10,37 +10,28 @@
 static int g_workAreaHeight = 0;
 static int g_lastVisibleHeight = 0;
 
+using IsWindowArrangedFn = BOOL(WINAPI *)(HWND);
+
+BOOL CheckWindowArranged(HWND hwnd) {
+  HMODULE user32 = GetModuleHandleW(L"user32.dll");
+  if (!user32)
+    return FALSE;
+
+  auto fn = reinterpret_cast<IsWindowArrangedFn>(
+      GetProcAddress(user32, "IsWindowArranged"));
+  return fn ? fn(hwnd) : FALSE;
+}
+
 void CALLBACK WinEventProc(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
                            LONG idObject, LONG idChild, DWORD threadId,
                            DWORD eventThread) {
   if (idObject != OBJID_WINDOW || idChild != CHILDID_SELF)
     return;
 
-  if (event == EVENT_SYSTEM_MOVESIZESTART) {
-
-    // Actual window height will be larger than the visible window height
-    // because the invisible frame for resizing (6px extra height on my
-    // laptop). So, we need to get only the visible height.
-
-    RECT visibleRect{};
-    HRESULT hr = DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS,
-                                       &visibleRect, sizeof(visibleRect));
-    if (!SUCCEEDED(hr)) {
-      std::cerr << "Failed to get visible window height" << std::endl;
-      return;
-    }
-    g_lastVisibleHeight = visibleRect.bottom - visibleRect.top;
-
-    std::cout << "g_lastVisibleHeight was set" << std::endl;
-    return;
-  }
-
   if (event == EVENT_SYSTEM_MOVESIZEEND) {
-
-    // Do not set height if the window wasn't snapped
-    if (g_lastVisibleHeight < g_workAreaHeight - 1 ||
-        g_lastVisibleHeight > g_workAreaHeight + 1) {
-      std::cout << "Window wasn't snapped" << std::endl;
+    // Skip if the window is being snapped
+    if (CheckWindowArranged(hwnd)) {
+      std::cout << "Didn't set height: window is being snapped" << std::endl;
       return;
     }
 
@@ -82,18 +73,10 @@ int main() {
   std::cout << "Work area height: " << g_workAreaHeight << std::endl;
 
   HWINEVENTHOOK hHook =
-      SetWinEventHook(EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MOVESIZESTART,
-                      nullptr, WinEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);
-
-  if (!hHook) {
-    std::cerr << "Failed to set WinEventHook" << std::endl;
-  }
-
-  HWINEVENTHOOK hhHook =
       SetWinEventHook(EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZEEND,
                       nullptr, WinEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);
 
-  if (!hhHook) {
+  if (!hHook) {
     std::cerr << "Failed to set WinEventHook" << std::endl;
   }
 
