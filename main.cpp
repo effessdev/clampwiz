@@ -17,6 +17,11 @@ void CALLBACK WinEventProc(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
 }
 
 int main() {
+  RECT wa;
+  SystemParametersInfo(SPI_GETWORKAREA, 0, &wa, 0);
+  int workHeight = wa.bottom - wa.top;
+  std::cout << "Work area height: " << workHeight << std::endl;
+
   HWINEVENTHOOK hHook =
       SetWinEventHook(EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MOVESIZESTART,
                       nullptr, WinEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);

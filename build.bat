@@ -1,1 +1,0 @@
-g++ main.cpp -o ClampWiz.exe -luser32
