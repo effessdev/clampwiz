@@ -57,8 +57,9 @@ void CALLBACK WinEventProc(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
     GetWindowRect(hwnd, &outerRect);
     int outerHeight = outerRect.bottom - outerRect.top;
     int outerWidth = outerRect.right - outerRect.left;
-    int overhead = outerHeight - visibleHeight;      // ~6-8px
-    int targetVisible = (g_workAreaHeight * 9) / 10; // integer math (no float)
+    int overhead = outerHeight - visibleHeight; // ~6-8px
+    int targetVisible =
+        (g_workAreaHeight * 92) / 100; // integer math (no float)
     int targetOuter = targetVisible + overhead;
 
     std::cout << "Setting window height to " << targetOuter << "px"
