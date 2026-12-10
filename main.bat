@@ -1,4 +1,4 @@
-g++ main.cpp -o ClampWiz.exe -luser32
+g++ main.cpp -o ClampWiz.exe -luser32 -ldwmapi
 if %errorlevel% neq 0 (
     pause
     exit /b
