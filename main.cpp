@@ -2,6 +2,12 @@
 #include <iostream>
 #include <windows.h>
 
+// Work area height of the primary monitor (screen minus taskbar/appbars),
+// captured once at startup. Stored in physical pixels because
+// SetProcessDPIAware() is called before it's read, which keeps it in the
+// same coordinate space as DwmGetWindowAttribute's DWMWA_EXTENDED_FRAME_BOUNDS.
+static int g_workAreaHeight = 0;
+
 void CALLBACK WinEventProc(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
                            LONG idObject, LONG idChild, DWORD threadId,
                            DWORD eventThread) {
@@ -31,8 +37,8 @@ int main() {
 
   RECT wa;
   SystemParametersInfo(SPI_GETWORKAREA, 0, &wa, 0);
-  int workHeight = wa.bottom - wa.top;
-  std::cout << "Work area height: " << workHeight << std::endl;
+  g_workAreaHeight = wa.bottom - wa.top;
+  std::cout << "Work area height: " << g_workAreaHeight << std::endl;
 
   HWINEVENTHOOK hHook =
       SetWinEventHook(EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MOVESIZESTART,
