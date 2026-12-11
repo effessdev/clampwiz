@@ -3,6 +3,8 @@
 #include <windows.h>
 #include <winuser.h>
 
+#define MAX_VISIBLE_HEIGHT_PCT 92
+
 // Work area height of the primary monitor (screen minus
 // taskbar/appbars), captured once at startup. Stored in physical
 // pixels because SetProcessDPIAware() is called before it's read,
@@ -51,9 +53,15 @@ void CALLBACK WinEventProc(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
     int outerHeight = outerRect.bottom - outerRect.top;
     int outerWidth = outerRect.right - outerRect.left;
     int overhead = outerHeight - visibleHeight; // ~6-8px
-    int targetVisible =
-        (g_workAreaHeight * 92) / 100; // integer math (no float)
+    int targetVisible = (g_workAreaHeight * MAX_VISIBLE_HEIGHT_PCT) /
+                        100; // integer math (no float)
     int targetOuter = targetVisible + overhead;
+
+    // Skip if already small
+    if (visibleHeight <= targetVisible) {
+      std::cout << "Skipped: already <= max height" << std::endl;
+      return;
+    }
 
     std::cout << "Setting window height to " << targetOuter << "px"
               << std::endl;
