@@ -56,6 +56,10 @@ bool WriteAppConfigText(const std::string &content) {
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam,
                             LPARAM lParam) {
   switch (uMsg) {
+  case WM_CTLCOLORSTATIC:
+    SetBkMode(reinterpret_cast<HDC>(wParam), TRANSPARENT);
+    return reinterpret_cast<LRESULT>(GetStockObject(NULL_BRUSH));
+
   case WM_COMMAND:
     if (LOWORD(wParam) == ID_SAVE_BUTTON &&
         HIWORD(wParam) == BN_CLICKED) {
