@@ -4,6 +4,11 @@
 
 #include <windows.h>
 
+#define WIDGET_HEIGHT 24
+#define WIDGET_WIDTH 150
+#define MARGIN 20
+#define GAP 10
+
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam,
                             LPARAM lParam) {
   switch (uMsg) {
@@ -66,16 +71,18 @@ int WINAPI wWinMain(
   }
 
   CreateWindowEx(0, L"STATIC", L"MAX_HEIGHT_PCT",
-                 WS_CHILD | WS_VISIBLE, 20, 20, 150, 24, hwnd,
-                 nullptr, hInstance, nullptr);
+                 WS_CHILD | WS_VISIBLE, MARGIN, MARGIN, WIDGET_WIDTH,
+                 WIDGET_HEIGHT, hwnd, nullptr, hInstance, nullptr);
 
   CreateWindowEx(WS_EX_CLIENTEDGE, L"EDIT", L"",
                  WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL,
-                 180, 20, 120, 24, hwnd, nullptr, hInstance, nullptr);
+                 MARGIN, MARGIN + GAP + WIDGET_HEIGHT, WIDGET_WIDTH,
+                 WIDGET_HEIGHT, hwnd, nullptr, hInstance, nullptr);
 
   CreateWindowEx(0, L"BUTTON", L"Save",
-                 WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 310, 20, 80,
-                 24, hwnd, nullptr, hInstance, nullptr);
+                 WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, MARGIN,
+                 MARGIN + 2 * GAP + 2 * WIDGET_HEIGHT, WIDGET_WIDTH,
+                 WIDGET_HEIGHT, hwnd, nullptr, hInstance, nullptr);
 
   ShowWindow(hwnd, nCmdShow);
   UpdateWindow(hwnd);
