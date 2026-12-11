@@ -3,10 +3,11 @@
 #include <windows.h>
 #include <winuser.h>
 
-// Work area height of the primary monitor (screen minus taskbar/appbars),
-// captured once at startup. Stored in physical pixels because
-// SetProcessDPIAware() is called before it's read, which keeps it in the
-// same coordinate space as DwmGetWindowAttribute's DWMWA_EXTENDED_FRAME_BOUNDS.
+// Work area height of the primary monitor (screen minus
+// taskbar/appbars), captured once at startup. Stored in physical
+// pixels because SetProcessDPIAware() is called before it's read,
+// which keeps it in the same coordinate space as
+// DwmGetWindowAttribute's DWMWA_EXTENDED_FRAME_BOUNDS.
 static int g_workAreaHeight = 0;
 
 using IsWindowArrangedFn = BOOL(WINAPI *)(HWND);
@@ -22,21 +23,23 @@ BOOL CheckWindowArranged(HWND hwnd) {
 }
 
 void CALLBACK WinEventProc(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
-                           LONG idObject, LONG idChild, DWORD threadId,
-                           DWORD eventThread) {
+                           LONG idObject, LONG idChild,
+                           DWORD threadId, DWORD eventThread) {
   if (idObject != OBJID_WINDOW || idChild != CHILDID_SELF)
     return;
 
   if (event == EVENT_SYSTEM_MOVESIZEEND) {
     // Skip if the window is being snapped
     if (CheckWindowArranged(hwnd)) {
-      std::cout << "Didn't set height: window is being snapped" << std::endl;
+      std::cout << "Didn't set height: window is being snapped"
+                << std::endl;
       return;
     }
 
     RECT visibleRect{};
-    HRESULT hr = DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS,
-                                       &visibleRect, sizeof(visibleRect));
+    HRESULT hr =
+        DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS,
+                              &visibleRect, sizeof(visibleRect));
     if (!SUCCEEDED(hr)) {
       std::cerr << "Failed to get visible window height" << std::endl;
       return;
@@ -61,9 +64,10 @@ void CALLBACK WinEventProc(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
 }
 
 int main() {
-  // Declare the process DPI-aware so DwmGetWindowAttribute, GetWindowRect,
-  // and SystemParametersInfo all report physical pixels. Without this, the
-  // process is DPI-virtualized at 125% scaling and the numbers disagree.
+  // Declare the process DPI-aware so DwmGetWindowAttribute,
+  // GetWindowRect, and SystemParametersInfo all report physical
+  // pixels. Without this, the process is DPI-virtualized at 125%
+  // scaling and the numbers disagree.
   SetProcessDPIAware();
 
   RECT wa;
@@ -71,9 +75,9 @@ int main() {
   g_workAreaHeight = wa.bottom - wa.top;
   std::cout << "Work area height: " << g_workAreaHeight << std::endl;
 
-  HWINEVENTHOOK hHook =
-      SetWinEventHook(EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZEEND,
-                      nullptr, WinEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);
+  HWINEVENTHOOK hHook = SetWinEventHook(
+      EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZEEND, nullptr,
+      WinEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);
 
   if (!hHook) {
     std::cerr << "Failed to set WinEventHook" << std::endl;
