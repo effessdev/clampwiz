@@ -56,7 +56,7 @@ int WINAPI wWinMain(
 
   // Handle to Window; Create Window Extended
   HWND hwnd = CreateWindowEx(
-      0, CLASS_NAME, L"Win32 Empty Window",
+      0, CLASS_NAME, L"ClampWiz Config",
       WS_OVERLAPPEDWINDOW,          // Window Style Overlapped Window
       CW_USEDEFAULT, CW_USEDEFAULT, // Create Window Use Default
       800, 600, nullptr, nullptr, hInstance, nullptr);
@@ -64,6 +64,18 @@ int WINAPI wWinMain(
   if (hwnd == nullptr) {
     return 0;
   }
+
+  CreateWindowEx(0, L"STATIC", L"MAX_HEIGHT_PCT",
+                 WS_CHILD | WS_VISIBLE, 20, 20, 150, 24, hwnd,
+                 nullptr, hInstance, nullptr);
+
+  CreateWindowEx(WS_EX_CLIENTEDGE, L"EDIT", L"",
+                 WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL,
+                 180, 20, 120, 24, hwnd, nullptr, hInstance, nullptr);
+
+  CreateWindowEx(0, L"BUTTON", L"Save",
+                 WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 310, 20, 80,
+                 24, hwnd, nullptr, hInstance, nullptr);
 
   ShowWindow(hwnd, nCmdShow);
   UpdateWindow(hwnd);
